@@ -47,25 +47,18 @@
 ## Project Structure
 
 ```
-wine-quality-prediction/
-│
-├── data/
-│   └── winequality-red.csv          # Dataset
-│
-├── notebook.ipynb                    # Complete EDA and modeling
-├── train.py                          # Training script
-├── predict.py                        # Flask API service
-├── test_api.py                       # API testing script
-│
-├── wine_quality_regressor.pkl        # Trained regression model
-├── wine_quality_classifier.pkl       # Trained classification model
-├── feature_scaler.pkl                # Feature scaler
-│
-├── requirements.txt                  # Python dependencies
-├── Dockerfile                        # Docker configuration
-├── README.md                         # This file
-│
-└── app.py                           # (BONUS) Streamlit web app
+MLZoomcampProject1/
+├── winequality-red.csv          # Dataset used by train.py (wine.csv is a copy)
+├── notebook.ipynb               # EDA and modeling
+├── train.py                     # Training script
+├── predict.py                   # Flask API service
+├── test_api.py                  # API testing script
+├── wine_quality_streamlit.py    # Bonus: Streamlit web app
+├── wine_quality_regressor.pkl   # Trained regression model
+├── wine_quality_classifier.pkl  # Trained classification model
+├── feature_scaler.pkl           # Feature scaler
+├── requirements.txt             # Python dependencies for training and the API
+└── Dockerfile                   # Docker configuration
 ```
 
 ---
@@ -92,26 +85,37 @@ wine-quality-prediction/
 
 ## Model Performance
 
+Scores on the 20% test set, as printed by `train.py`:
+
 ### Regression Model (Random Forest)
-- **MAE**: 0.52 (out of 10-point scale)
-- **RMSE**: 0.65
-- **R²**: 0.42
+- **MAE**: 0.43 (out of 10-point scale)
+- **RMSE**: 0.55
+- **R²**: 0.53
 
 ### Classification Model (Random Forest)
-- **Accuracy**: 88%
-- **Precision**: 0.68
-- **Recall**: 0.54
-- **F1-Score**: 0.60
-- **ROC AUC**: 0.75
+- **Accuracy**: 93% (always answering "Average" scores 87%)
+- **Precision**: 0.89
+- **Recall**: 0.58
+- **F1-Score**: 0.70
+- **ROC AUC**: 0.95
 
-**Model Selection:** Random Forest outperformed Linear Regression and Gradient Boosting after hyperparameter tuning with GridSearchCV.
+These scores are optimistic. The dataset has 240 duplicate rows, so some wines appear in both the training and test sets. With duplicates removed, the same classifier settings score 89% accuracy and 0.46 F1.
+
+**Model Selection:** Random Forest scored better than Linear/Logistic Regression and Gradient Boosting in the notebook. Its settings were tuned with GridSearchCV.
+
+---
+
+## Known Issues
+
+- **The API and the Streamlit app never rate a wine "Good".** They scale the input before classifying, but `train.py` trains the classifier on unscaled data. The quality score is not affected.
+- **The Docker image does not build.** The `Dockerfile` copies `requirements_txt.txt` and `flask_predict_service.py`, which are now `requirements.txt` and `predict.py`.
 
 ---
 
 ## Installation & Setup
 
 ### Prerequisites
-- Python 3.11+
+- Python 3.11
 - Docker (for containerized deployment)
 
 ### Option 1: Local Installation
@@ -124,7 +128,7 @@ cd MLZoomcampProject1
 
 2. **Create virtual environment**
 ```bash
-python -m venv venv
+python3.11 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 ```
 
@@ -133,7 +137,7 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-4. **Train the model** (optional - models already included)
+4. **Train the model** (optional, about 30 seconds. The included models were saved with scikit-learn 1.7.1, so they load with a version warning until you retrain)
 ```bash
 python train.py
 ```
@@ -149,12 +153,12 @@ The API will be available at `http://localhost:9696`
 
 1. **Build Docker image**
 ```bash
-docker build -t dockerfile .
+docker build -t wine-quality-api .
 ```
 
 2. **Run container**
 ```bash
-docker run -it -p 9696:9696 dockerfile
+docker run -it -p 9696:9696 wine-quality-api
 ```
 
 3. **Verify it's running**
@@ -210,14 +214,14 @@ Content-Type: application/json
 {
   "status": "success",
   "predictions": {
-    "quality_score": 5.23,
+    "quality_score": 5.01,
     "quality_class": "Average Wine (<7)",
     "quality_class_numeric": 0,
     "probabilities": {
-      "bad_wine": 0.847,
-      "good_wine": 0.153
+      "bad_wine": 0.625,
+      "good_wine": 0.375
     },
-    "confidence": 84.7
+    "confidence": 62.5
   },
   "input": {...}
 }
@@ -266,8 +270,9 @@ response = requests.post('http://localhost:9696/predict', json=wine_data)
 print(response.json())
 ```
 
-**Using test script:**
+**Using test script** (with the API running):
 ```bash
+pip install requests
 python test_api.py
 ```
 
@@ -277,7 +282,7 @@ python test_api.py
 
 ### Training from Scratch
 
-1. **Ensure dataset is present:** `wine.csv`
+1. **Ensure dataset is present:** `winequality-red.csv`
 
 2. **Run training script:**
 ```bash
@@ -301,6 +306,7 @@ python predict.py
 
 Open `notebook.ipynb` in Jupyter:
 ```bash
+pip install notebook matplotlib seaborn scipy
 jupyter notebook notebook.ipynb
 ```
 
@@ -318,6 +324,7 @@ The notebook contains:
 An interactive web interface is also provided (not required for ML Zoomcamp, but great for demos!):
 
 ```bash
+pip install streamlit
 streamlit run wine_quality_streamlit.py
 ```
 
@@ -333,12 +340,14 @@ Features:
 
 ## Deployment (Bonus)
 
-### Local Docker Deployment ✅
+### Local Docker Deployment
+
+See Known Issues first.
 
 **Build and run:**
 ```bash
-docker build -t dockerfile .
-docker run -it -p 9696:9696 dockerfile
+docker build -t wine-quality-api .
+docker run -it -p 9696:9696 wine-quality-api
 ```
 
 ### Cloud Deployment Options
@@ -348,8 +357,6 @@ The service can be deployed to:
 - **Google Cloud Run**
 - **Azure Container Instances**
 - **Heroku**
-
-*(Deployment instructions available upon request)*
 
 ---
 
@@ -386,9 +393,9 @@ The service can be deployed to:
 ## Model Files
 
 Three pickle files are included:
-1. **wine_quality_regressor.pkl** (3.2 MB) - Random Forest Regressor
-2. **wine_quality_classifier.pkl** (3.0 MB) - Random Forest Classifier  
-3. **feature_scaler.pkl** (1.5 KB) - StandardScaler for features
+1. **wine_quality_regressor.pkl** (6.9 MB) - Random Forest Regressor
+2. **wine_quality_classifier.pkl** (1.5 MB) - Random Forest Classifier
+3. **feature_scaler.pkl** (1.3 KB) - StandardScaler for features
 
 ---
 
@@ -542,48 +549,10 @@ docker ps
 
 ---
 
-## Verification Checklist
-
-Before submitting or sharing:
-
-```bash
-# 1. Fresh clone test
-cd /tmp
-git clone YOUR_REPO_URL
-cd wine-quality-prediction
-
-# 2. Virtual environment test
-python3.11 -m venv test_venv
-source test_venv/bin/activate
-pip install -r requirements.txt
-
-# 3. Training test
-python train.py  # Should complete in <10 minutes
-
-# 4. API test
-python predict.py &
-sleep 5
-curl http://localhost:9696/health
-python test_api.py
-pkill -f predict.py
-
-# 5. Docker test
-docker build -t wine-test .
-docker run -d -p 9696:9696 --name wine-test wine-test
-curl http://localhost:9696/health
-docker stop wine-test && docker rm wine-test
-
-# If all pass ✅ You're ready to submit!
-```
-
----
-
 ## Author
 
-**Your Name**
-- GitHub: [@your-username](https://github.com/your-username)
-- LinkedIn: [your-profile](https://linkedin.com/in/your-profile)
-- Email: your.email@example.com
+**Michael Altamirano**
+- GitHub: [@HighviewOne](https://github.com/HighviewOne)
 
 ---
 
