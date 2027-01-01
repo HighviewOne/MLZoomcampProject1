@@ -1,6 +1,6 @@
 """
 Wine Quality Prediction Web App
-Deploy with: streamlit run app.py
+Deploy with: streamlit run wine_quality_streamlit.py
 """
 
 import streamlit as st
@@ -31,13 +31,12 @@ def load_models():
     try:
         regressor = joblib.load('wine_quality_regressor.pkl')
         classifier = joblib.load('wine_quality_classifier.pkl')
-        scaler = joblib.load('feature_scaler.pkl')
-        return regressor, classifier, scaler
+        return regressor, classifier
     except FileNotFoundError:
         st.error("⚠️ Model files not found! Please run the training notebook first to generate the model files.")
         st.stop()
 
-regressor, classifier, scaler = load_models()
+regressor, classifier = load_models()
 
 # Feature names - MUST match the training data column names exactly
 # The CSV uses these exact column names (with quotes removed by pandas)
@@ -235,10 +234,9 @@ if st.button("🔮 Predict Wine Quality", type="primary", use_container_width=Tr
     # Regression prediction
     quality_pred = regressor.predict(input_df)[0]
     
-    # Classification prediction (needs scaling)
-    input_scaled = scaler.transform(input_df)
-    class_pred = classifier.predict(input_scaled)[0]
-    class_proba = classifier.predict_proba(input_scaled)[0]
+    # Classification prediction
+    class_pred = classifier.predict(input_df)[0]
+    class_proba = classifier.predict_proba(input_df)[0]
     
     # Display results
     st.markdown("---")

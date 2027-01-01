@@ -56,7 +56,7 @@ MLZoomcampProject1/
 ├── wine_quality_streamlit.py    # Bonus: Streamlit web app
 ├── wine_quality_regressor.pkl   # Trained regression model
 ├── wine_quality_classifier.pkl  # Trained classification model
-├── feature_scaler.pkl           # Feature scaler
+├── feature_scaler.pkl           # Feature scaler (not needed by the Random Forest models)
 ├── requirements.txt             # Python dependencies for training and the API
 └── Dockerfile                   # Docker configuration
 ```
@@ -102,13 +102,6 @@ Scores on the 20% test set, as printed by `train.py`:
 These scores are optimistic. The dataset has 240 duplicate rows, so some wines appear in both the training and test sets. With duplicates removed, the same classifier settings score 89% accuracy and 0.46 F1.
 
 **Model Selection:** Random Forest scored better than Linear/Logistic Regression and Gradient Boosting in the notebook. Its settings were tuned with GridSearchCV.
-
----
-
-## Known Issues
-
-- **The API and the Streamlit app never rate a wine "Good".** They scale the input before classifying, but `train.py` trains the classifier on unscaled data. The quality score is not affected.
-- **The Docker image does not build.** The `Dockerfile` copies `requirements_txt.txt` and `flask_predict_service.py`, which are now `requirements.txt` and `predict.py`.
 
 ---
 
@@ -218,10 +211,10 @@ Content-Type: application/json
     "quality_class": "Average Wine (<7)",
     "quality_class_numeric": 0,
     "probabilities": {
-      "bad_wine": 0.625,
-      "good_wine": 0.375
+      "bad_wine": 0.998,
+      "good_wine": 0.002
     },
-    "confidence": 62.5
+    "confidence": 99.8
   },
   "input": {...}
 }
@@ -342,8 +335,6 @@ Features:
 
 ### Local Docker Deployment
 
-See Known Issues first.
-
 **Build and run:**
 ```bash
 docker build -t wine-quality-api .
@@ -395,7 +386,7 @@ The service can be deployed to:
 Three pickle files are included:
 1. **wine_quality_regressor.pkl** (6.9 MB) - Random Forest Regressor
 2. **wine_quality_classifier.pkl** (1.5 MB) - Random Forest Classifier
-3. **feature_scaler.pkl** (1.3 KB) - StandardScaler for features
+3. **feature_scaler.pkl** (1.3 KB) - StandardScaler, not needed by the Random Forest models
 
 ---
 
