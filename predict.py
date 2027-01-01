@@ -15,7 +15,6 @@ app = Flask('wine-quality-predictor')
 print("Loading models...")
 regressor = joblib.load('wine_quality_regressor.pkl')
 classifier = joblib.load('wine_quality_classifier.pkl')
-scaler = joblib.load('feature_scaler.pkl')
 print("Models loaded successfully!")
 
 # Feature names in correct order
@@ -92,9 +91,8 @@ def predict():
         quality_score = float(regressor.predict(input_df)[0])
         
         # Classification prediction (good/bad wine)
-        input_scaled = scaler.transform(input_df)
-        quality_class = int(classifier.predict(input_scaled)[0])
-        quality_proba = classifier.predict_proba(input_scaled)[0].tolist()
+        quality_class = int(classifier.predict(input_df)[0])
+        quality_proba = classifier.predict_proba(input_df)[0].tolist()
         
         # Prepare response
         response = {
